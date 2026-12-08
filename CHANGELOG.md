@@ -1,3 +1,22 @@
+### LogNest 3.2.0
+
+- Added `lognest_init_file(FILE *stream)` to use a caller-owned FILE handle (or stdout, stderr) without taking ownership / closing on shutdown
+- Added `lognest_set_level(LOGNEST_LOGTYPES min_level)` and `LN_NONE` for runtime log level filtering
+- Added `lognest_set_max_size(uint64_t max_bytes)` to rotate / truncate Lognest owned files when a new entry would exceed the configured size cap
+- Added opt-in `#define LOGNEST_THREADSAFE` for mutex support 
+    - `CRITICAL_SECTION` on Win32
+    - `pthread_mutex_t` on POSIX
+- Improved support for `LOGNEST_UNKNOWN_PREFIX`
+- Added a giant block comment documentating the #define configurations and initialization/runtime confioguration on the library itself
+- Made the `LOGNEST_DISABLE_*` macros to actually remove the call overhead instant of making it a early return
+- Switched to fixed size integers across platforms (`<stding.h>`)
+- Made `lognest_shutdown` and the new `lognest_set_level` and `lognest_set_max_size` and some other functions return bool for error/status checking
+- Switched local time formatting to `localtime_r()` (POSIX) / `localtime_s()` (WIN32) for thread safety
+- Ommited the year on the copyright notice
+- Fixed a typo in `LOGNEST_DISABLE_ERROR`, making it actually disable error logs now
+- Improved `lognest()` response against NULL format strings and mapped unknown log levels to `LOGNEST_UNKNOWN_PREFIX` instad of NULL
+- Made re-initialization work more cleanly with propper state cleaning on `lognest_shutdown()`
+
 ### LogNest 3.1.0
 
 - Reintroduced `LOGNEST_DISABLE_TIMESTAMP` and `LOGNEST_DISABLE_DATESTAMP`
