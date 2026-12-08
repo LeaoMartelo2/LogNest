@@ -1,54 +1,41 @@
 # LogNest
 
-## A Simple yet customizable header only library for logging in C.
+A simple, customizable single-header logging library for C.
 
 ![image](images/example2.png)
-<sub>Image depicting the dafault configuration result</sub>
+<sub>Default output configuration</sub>
 
-## Installing:
+## Instalation
 
->[!NOTE]
-> This is a macro heavy library, do of that what you will.
+Just grab the `lognest.h` file.
 
-```
+```sh
 wget https://raw.githubusercontent.com/LeaoMartelo2/LogNest/main/lognest.h
 ```
-<sub>just copy this if you are lazy</sub>
 
-## Usage:
+## Quick Start
 
-(Please refer to the examples if needed)
+Define `LOGNEST_IMPLEMENTATION` in **one** source file before including `lognest.h`
 
-- Download `lognest.h` and add it to your project.
-- `#define` the settings for your program ONLY in one file.
-- Add `#define LOGNEST_IMPLEMENTATION` before including it ONLY in one file (the same you configured on).
-- `#include` lognest.h normally and in any other file you need.
+Other files can simple `#include "lognest.h>"` to serve as header
 
-## Configuration:
+![](images/usage2.png)
 
-- Disable any specific log level with:
+### Thread Safety & Linkage
+- `#define LOGNEST_THREADSAFE` 
+    - Enables mutex locking (`CRITICAL_SECTION` on Windows, `pthread_mutex_t` on POSIX).
 
-```c
-#define LOGNEST_DISABLE_<TRACE/WARN/ERROR/DEBUG>
-```
-<sub> Pairs great with -DLOGNEST_DISABLE_<LEVEL> on compile flags </sub>
+- `#define LOGNEST_API` 
+    - Overrides function linkage/visibility (for example, `static inline` in a single `.c` file
 
-- Change any log level identifier prefix with :
-```c 
-#define LOGNEST_<TRACE/WARN/ERROR/DEBUG>_PREFIX "<custom prefix>"
-```
-<sub> The separators (`[]`) around the type must also be included here. </sub>
+- `LOGNEST_DISABLE_TRACE`, `LOGNEST_DISABLE_WARN`, `LOGNEST_DISABLE_ERROR`, `LOGNEST_DISABLE_DEBUG` 
+    - Strips disabled `lognest_*` macro calls at compile time, avoiding call overhead and argument evaluation.
 
-- Disable either the date or time of the log with:
-```c
-#define LOGNEST_DISABLE_DATESTAMP
-#define LOGNEST_DISABLE_TIMESTAMP
-```
+- `LOGNEST_TRACE_PREFIX`, `LOGNEST_WARN_PREFIX`, `LOGNEST_ERROR_PREFIX`, `LOGNEST_DEBUG_PREFIX`, `LOGNEST_UNKNOWN_PREFIX` 
+    - Customizes level prefixes (include brackets or separators if you want them).
 
-![image](images/usage2.png)
 
-## Latest update changes:
-
-### LogNest 3.1.0
-
-- Reintroduced `LOGNEST_DISABLE_TIMESTAMP` and `LOGNEST_DISABLE_DATESTAMP`
+- `LOGNEST_DISABLE_TIMESTAMP`
+    - Omits `[HH:MM:SS]`.
+- `LOGNEST_DISABLE_DATESTAMP` 
+    - Omits `[yy/mm/dd]`.
