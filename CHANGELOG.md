@@ -7,9 +7,9 @@
     - `CRITICAL_SECTION` on Win32
     - `pthread_mutex_t` on POSIX
 - Improved support for `LOGNEST_UNKNOWN_PREFIX`
-- Added a giant block comment documentating the #define configurations and initialization/runtime confioguration on the library itself
-- Made the `LOGNEST_DISABLE_*` macros to actually remove the call overhead instant of making it a early return
-- Switched to fixed size integers across platforms (`<stding.h>`)
+- Added a giant block comment documentating the #define configurations and initialization/runtime configuration on the library itself
+- Made the `LOGNEST_DISABLE_*` macros to actually remove the call overhead instead of early return
+- Switched to fixed size integers across platforms (`<stdint.h>`)
 - Made `lognest_shutdown` and the new `lognest_set_level` and `lognest_set_max_size` and some other functions return bool for error/status checking
 - Switched local time formatting to `localtime_r()` (POSIX) / `localtime_s()` (WIN32) for thread safety
 - Ommited the year on the copyright notice
