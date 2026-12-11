@@ -6,7 +6,7 @@
 
 int main(void) {
 
-    lognest_init("exmple.log");
+    lognest_init("example.log");
 
     lognest_trace("This is a trace message. Sample value: %d", 100);
 
