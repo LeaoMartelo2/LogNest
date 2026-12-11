@@ -2,7 +2,7 @@
 
 - Fixed unused function warnings when using the `LOGNEST_DISABLE_*` configuration macros
     - Uses `[[]]` attributes in C23
-    - Triest to support `__attribute__` on older standards
+    - Tries to support `__attribute__` on older standards
     - Does not support MSVC's `__declspec` (For now)
 
 ### LogNest 3.2.0
