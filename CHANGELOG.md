@@ -1,3 +1,10 @@
+### LogNest 3.2.1
+
+- Fixed unused function warnings when using the `LOGNEST_DISABLE_*` configuration macros
+    - Uses `[[]]` attributes in C23
+    - Triest to support `__attribute__` on older standards
+    - Does not support MSVC's `__declspec` (For now)
+
 ### LogNest 3.2.0
 
 - Added `lognest_init_file(FILE *stream)` to use a caller-owned FILE handle (or stdout, stderr) without taking ownership / closing on shutdown
