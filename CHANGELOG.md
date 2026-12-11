@@ -1,3 +1,9 @@
+### LogNest 3.2.2
+
+- Improved support for the `LOGNEST_MAYBE_UNUSED` functionality to suppres `LOGNEST_DISABLE_*`d functions related warnings on multiple C standards
+    - Support for MSVC 
+- Fixed some other internal functions not being labeled with `LOGNEST_API`
+
 ### LogNest 3.2.1
 
 - Fixed unused function warnings when using the `LOGNEST_DISABLE_*` configuration macros

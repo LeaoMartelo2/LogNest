@@ -99,7 +99,7 @@ stripping, and thread safety:
 
 #define LOGNEST_VERSION_MAJOR 3
 #define LOGNEST_VERSION_MINOR 2
-#define LOGNEST_VERSION_PATCH 1
+#define LOGNEST_VERSION_PATCH 2
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -114,17 +114,28 @@ stripping, and thread safety:
 extern "C" {
 #endif
 
-#if defined(__has_c_attribute)
-    #if __has_c_attribute(maybe_unused)
-        #define LOGNEST_MAYBE_UNUSED [[maybe_unused]]
-    #endif
-#endif
 
 #ifndef LOGNEST_MAYBE_UNUSED
-    #if defined(__GNUC__) || defined(__clang__)
-        #define LOGNEST_MAYBE_UNUSED __attribute__((unused))
-    #else 
-        #define LOGNEST_MAYBE_UNUSED
+    #if defined(__STDC_VERSION__) && __STDC_VERSION__ > 201710L
+    /* we're in C23 */
+        #if defined(__has_c_attribute)
+            #if __has_c_attribute(maybe_unused)
+                #define LOGNEST_MAYBE_UNUSED [[maybe_unused]]
+            #endif 
+        #endif 
+    #endif
+
+    /* fallback for older standard */
+    #ifndef LOGNEST_MAYBE_UNUSED
+        #if defined(__GNUC__) || defined(__clang__)
+            #define LOGNEST_MAYBE_UNUSED __attribute__((unused))
+        #elif defined(_MSC_VER)
+            /* silences "unreferenced local function has been removed" warning on MSVC */
+            #define LOGNEST_MAYBE_UNUSED __pragma(warning(suppress: 4505))
+        #else 
+            /* fallback of the fallback in case it all explodes on itself */
+            #define LOGNEST_MAYBE_UNUSED
+        #endif
     #endif
 #endif 
 
@@ -353,7 +364,8 @@ static struct tm *lognest__localtime_safe(const time_t *now, struct tm *out_tm) 
 #endif
 }
 
-LOGNEST_MAYBE_UNUSED LOGNEST_API void lognest__get_timestamp(char *buffer, uint32_t len) {
+LOGNEST_MAYBE_UNUSED 
+LOGNEST_API void lognest__get_timestamp(char *buffer, uint32_t len) {
     if (buffer == NULL || len < 12) return;
 
     time_t now = time(NULL);
@@ -363,7 +375,8 @@ LOGNEST_MAYBE_UNUSED LOGNEST_API void lognest__get_timestamp(char *buffer, uint3
     if (t) strftime(buffer, len, "[%H:%M:%S]", t);
 }
 
-LOGNEST_MAYBE_UNUSED LOGNEST_API void lognest__get_datestamp(char *buffer, uint32_t len) {
+LOGNEST_MAYBE_UNUSED 
+LOGNEST_API void lognest__get_datestamp(char *buffer, uint32_t len) {
     if (buffer == NULL || len < 12) return;
 
     time_t now = time(NULL);
@@ -373,7 +386,8 @@ LOGNEST_MAYBE_UNUSED LOGNEST_API void lognest__get_datestamp(char *buffer, uint3
     if (t) strftime(buffer, len, "[%y/%m/%d]", t);
 }
 
-LOGNEST_MAYBE_UNUSED LOGNEST_API bool lognest__rotate_if_needed(uint64_t incoming_bytes) {
+LOGNEST_MAYBE_UNUSED 
+LOGNEST_API bool lognest__rotate_if_needed(uint64_t incoming_bytes) {
     if (!lognest__owns_file || !lognest__file || !lognest__filename || lognest__max_size == 0) {
         return true;
     }
@@ -442,7 +456,7 @@ LOGNEST_API bool lognest__to_file(const char *level, const char *fmt, va_list ar
     return true;
 }
 
-static const char *lognest__level_to_cstr(LOGNEST_LOGTYPES level) {
+LOGNEST_API const char *lognest__level_to_cstr(LOGNEST_LOGTYPES level) {
     switch (level) {
         case LN_TRACE:
             return LOGNEST_TRACE_PREFIX;
