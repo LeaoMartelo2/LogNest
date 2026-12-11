@@ -99,7 +99,7 @@ stripping, and thread safety:
 
 #define LOGNEST_VERSION_MAJOR 3
 #define LOGNEST_VERSION_MINOR 2
-#define LOGNEST_VERSION_PATCH 0
+#define LOGNEST_VERSION_PATCH 1
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -113,6 +113,20 @@ stripping, and thread safety:
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+#if defined(__has_c_attribute)
+    #if __has_c_attribute(maybe_unused)
+        #define LOGNEST_MAYBE_UNUSED [[maybe_unused]]
+    #endif
+#endif
+
+#ifndef LOGNEST_MAYBE_UNUSED
+    #if defined(__GNUC__) || defined(__clang__)
+        #define LOGNEST_MAYBE_UNUSED __attribute__((unused))
+    #else 
+        #define LOGNEST_MAYBE_UNUSED
+    #endif
+#endif 
 
 
 #ifndef LOGNEST_TRACE_PREFIX
@@ -339,7 +353,7 @@ static struct tm *lognest__localtime_safe(const time_t *now, struct tm *out_tm) 
 #endif
 }
 
-static void lognest__get_timestamp(char *buffer, uint32_t len) {
+LOGNEST_MAYBE_UNUSED LOGNEST_API void lognest__get_timestamp(char *buffer, uint32_t len) {
     if (buffer == NULL || len < 12) return;
 
     time_t now = time(NULL);
@@ -349,7 +363,7 @@ static void lognest__get_timestamp(char *buffer, uint32_t len) {
     if (t) strftime(buffer, len, "[%H:%M:%S]", t);
 }
 
-static void lognest__get_datestamp(char *buffer, uint32_t len) {
+LOGNEST_MAYBE_UNUSED LOGNEST_API void lognest__get_datestamp(char *buffer, uint32_t len) {
     if (buffer == NULL || len < 12) return;
 
     time_t now = time(NULL);
@@ -359,7 +373,7 @@ static void lognest__get_datestamp(char *buffer, uint32_t len) {
     if (t) strftime(buffer, len, "[%y/%m/%d]", t);
 }
 
-static bool lognest__rotate_if_needed(uint64_t incoming_bytes) {
+LOGNEST_MAYBE_UNUSED LOGNEST_API bool lognest__rotate_if_needed(uint64_t incoming_bytes) {
     if (!lognest__owns_file || !lognest__file || !lognest__filename || lognest__max_size == 0) {
         return true;
     }
@@ -387,7 +401,7 @@ static bool lognest__rotate_if_needed(uint64_t incoming_bytes) {
     return true;
 }
 
-static bool lognest__to_file(const char *level, const char *fmt, va_list args) {
+LOGNEST_API bool lognest__to_file(const char *level, const char *fmt, va_list args) {
     FILE *out = lognest__file ? lognest__file : stdout;
 
     char timestamp[32] = {0};
