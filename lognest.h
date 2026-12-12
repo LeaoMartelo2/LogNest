@@ -99,7 +99,11 @@ stripping, and thread safety:
 
 #define LOGNEST_VERSION_MAJOR 3
 #define LOGNEST_VERSION_MINOR 2
-#define LOGNEST_VERSION_PATCH 2
+#define LOGNEST_VERSION_PATCH 3
+
+#ifndef _POSIX_C_SOURCE
+    #define _POSIX_C_SOURCE 2000112L
+#endif
 
 #include <stdarg.h>
 #include <stdio.h>
