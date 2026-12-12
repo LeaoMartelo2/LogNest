@@ -1,3 +1,7 @@
+### LogNest 3.2.3
+ 
+- Now has support from standard C99 to C23 (including C29, or C2y stub support)
+
 ### LogNest 3.2.2
 
 - Improved support for the `LOGNEST_MAYBE_UNUSED` functionality to suppres `LOGNEST_DISABLE_*`d functions related warnings on multiple C standards
