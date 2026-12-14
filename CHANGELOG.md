@@ -1,4 +1,4 @@
-### LogNest 3.2.3
+### LogNest 3.2.4
 
 - Fixed a typo in `_POSIX_C_SOURCE` define
 
