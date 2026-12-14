@@ -1,4 +1,8 @@
 ### LogNest 3.2.3
+
+- Fixed a typo in `_POSIX_C_SOURCE` define
+
+### LogNest 3.2.3
  
 - Now has support from standard C99 to C23 (including C29, or C2y stub support)
 
