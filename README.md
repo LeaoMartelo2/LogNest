@@ -23,7 +23,7 @@ Other files can simple `#include "lognest.h>"` to serve as header
 
 ### Thread Safety & Linkage
 - `#define LOGNEST_THREADSAFE` 
-    - Enables mutex locking (`CRITICAL_SECTION` on Windows, `pthread_mutex_t` on POSIX).
+    - Enables mutex locking (`SRWLOCK` on Windows, `pthread_mutex_t` on POSIX).
 
 - `#define LOGNEST_API` 
     - Overrides function linkage/visibility (for example, `static inline` in a single `.c` file
