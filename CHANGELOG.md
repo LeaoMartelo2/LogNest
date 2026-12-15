@@ -1,3 +1,11 @@
+### Lognest 3.2.6-preview
+
+- Added compiletime type-checking on printf-like functions on GCC and Clang.
+- Improved code related to Timestamps and Datestamps
+    - (Not implemented) Unified get date and time calls to prevent certain edge cases / desync
+    - (Not implemented) Improve the performance by removing call/formatting overhead when disabled
+
+
 ### LogNest 3.2.5
 
 - Improve Win32 support for `LOGNEST_THREADSAFE` by removing `lognest__mutex_inited` lazy initialization

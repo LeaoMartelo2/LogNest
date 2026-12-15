@@ -93,7 +93,7 @@ stripping, and thread safety:
 
 #define LOGNEST_VERSION_MAJOR 3
 #define LOGNEST_VERSION_MINOR 2
-#define LOGNEST_VERSION_PATCH 5
+#define LOGNEST_VERSION_PATCH 6
 
 #ifndef _POSIX_C_SOURCE
     #define _POSIX_C_SOURCE 200112L
@@ -135,7 +135,17 @@ extern "C" {
             #define LOGNEST_MAYBE_UNUSED
         #endif
     #endif
-#endif 
+#endif
+
+
+
+#ifndef LOGNEST_PRINTF
+    #if defined(__GNUC__) || defined(__clang__)
+	#define LOGNEST_PRINTF(fmt_idx, arg_idx) __attribute((format(printf, fmt_idx, arg_idx)))
+    #else
+	#define LOGNEST_PRINTF(fmt_idx, arg_idx)
+    #endif
+#endif
 
 
 #ifndef LOGNEST_TRACE_PREFIX
@@ -179,7 +189,7 @@ LOGNEST_API bool lognest_shutdown(void);
 LOGNEST_API bool lognest_set_level(LOGNEST_LOGTYPES min_level);
 LOGNEST_API bool lognest_set_max_size(uint64_t max_bytes);
 
-LOGNEST_API bool lognest(LOGNEST_LOGTYPES level, const char *fmt, ...);
+LOGNEST_API bool lognest(LOGNEST_LOGTYPES level, const char *fmt, ...) LOGNEST_PRINTF(2, 3);
 
 #ifdef LOGNEST_DISABLE_TRACE
     #define lognest_trace(...) ((void)0)
@@ -233,12 +243,38 @@ LOGNEST_API bool lognest(LOGNEST_LOGTYPES level, const char *fmt, ...);
 	static void lognest__unlock(void) { return; }
 #endif /* LOGNEST_THREADSAFE */
 
+#ifndef LOGNEST_DISABLE_DATESTAMP
+    #define LOGNEST__DATE_FMT "[%y/%m/%d]"
+#else
+    #define LOGNEST__DATE_FMT ""
+#endif
+
+#ifndef LOGNEST_DISABLE_TIMESTAMP
+    #define LOGNEST__TIME_FMT "[%H:%M:%S]"
+#else
+    #define LOGNEST__TIME_FMT ""
+#endif
+
+#if defined(LOGNEST_DISABLE_DATESTAMP) && defined(LOGNEST_DISABLE_TIMESTAMP)
+    #define LOGNEST__HAS_STAMP 0
+#else
+    #define LOGNEST__HAS_STAMP 1
+#endif
+    
+#define LOGNEST__STAMP_FMT LOGNEST__DATE_FMT LOGNEST__TIME_FMT
+
 
 static FILE *lognest__file = NULL;
 static char *lognest__filename = NULL;
 static bool lognest__owns_file = false;
 static LOGNEST_LOGTYPES lognest__min_level = LN_TRACE;
 static uint64_t lognest__max_size = 0;
+
+#if LOGNEST__HAS_STAMP
+static char lognest__stamp_buf[32] = {0};
+static time_t lognest__stamp_time = 0;
+static bool lognest__stamp_ok = false;
+#endif /* LOGNEST__HAS_STAMP */
 
 static char *lognest__strdup(const char *src) {
     if (!src) return NULL;
