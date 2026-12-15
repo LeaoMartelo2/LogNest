@@ -1,1 +1,2 @@
-test
+test-posix
+test-win32.exe
