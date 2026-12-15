@@ -1,3 +1,12 @@
+### Lognest 3.2.6
+
+ - Added compiletime type-checking on printf-like functions on GCC and Clang
+ - Fixed a typo on `lognest__unlock` on posix implementation
+ - Removed Warnings related to (old) 3.2.6-stub
+    - This means it is trylly inert now and will serve as a stepping stone for the planed changes without interfering with current version
+
+<del>
+
 ### Lognest 3.2.6-stub
 
 - Added compiletime type-checking on printf-like functions on GCC and Clang.
@@ -5,6 +14,7 @@
     - (Not implemented) Unified get date and time calls to prevent certain edge cases / desync
     - (Not implemented) Improve the performance by removing call/formatting overhead when disabled
 
+</del>
 
 ### LogNest 3.2.5
 

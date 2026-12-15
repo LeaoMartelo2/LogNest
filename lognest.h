@@ -238,7 +238,7 @@ LOGNEST_API bool lognest(LOGNEST_LOGTYPES level, const char *fmt, ...) LOGNEST_P
 	#include <pthread.h>
 	static pthread_mutex_t lognest__mutex = PTHREAD_MUTEX_INITIALIZER;
 	static void lognest__lock(void) { pthread_mutex_lock(&lognest__mutex); }
-	static void lognest__unlock(void) { pthread_mutex_unlock(&lognest__muted); }
+	static void lognest__unlock(void) { pthread_mutex_unlock(&lognest__mutex); }
     #endif
 #else
 	static void lognest__lock(void) { return; }
@@ -273,8 +273,11 @@ static LOGNEST_LOGTYPES lognest__min_level = LN_TRACE;
 static uint64_t lognest__max_size = 0;
 
 #if LOGNEST__HAS_STAMP
+LOGNEST_MAYBE_UNUSED
 static char lognest__stamp_buf[32] = {0};
+LOGNEST_MAYBE_UNUSED
 static time_t lognest__stamp_time = 0;
+LOGNEST_MAYBE_UNUSED
 static bool lognest__stamp_ok = false;
 #endif /* LOGNEST__HAS_STAMP */
 
