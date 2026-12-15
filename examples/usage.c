@@ -18,6 +18,10 @@ int main(void) {
 
     lognest_trace("This is a message without extra args!");
 
+#ifdef _WIN32
+    lognest_trace("Hi, im on Microsoft Windows.");
+#endif
+
     return 0;
 }
 
