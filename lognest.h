@@ -93,7 +93,9 @@ stripping, and thread safety:
 
 #define LOGNEST_VERSION_MAJOR 3
 #define LOGNEST_VERSION_MINOR 2
-#define LOGNEST_VERSION_PATCH 6
+#define LOGNEST_VERSION_PATCH 5
+
+#define LOGNEST__STUB_VERSION_PATCH 6
 
 #ifndef _POSIX_C_SOURCE
     #define _POSIX_C_SOURCE 200112L
