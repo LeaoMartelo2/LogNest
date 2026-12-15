@@ -1,4 +1,4 @@
-### Lognest 3.2.6-preview
+### Lognest 3.2.6-stub
 
 - Added compiletime type-checking on printf-like functions on GCC and Clang.
 - Improved code related to Timestamps and Datestamps
