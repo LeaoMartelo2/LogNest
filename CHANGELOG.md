@@ -1,3 +1,9 @@
+### LogNest 3.2.5
+
+- Improve Win32 support for `LOGNEST_THREADSAFE` by removing `lognest__mutex_inited` lazy initialization
+    - Now uses `SRWLOCK` on Win32, still heavily untested, feedback is appreciated.
+- Made it more obvious `LOGNEST_DISABLE_*` only remove call overhead on the `LOGNEST_IMPLEMENTATION` translation unit.
+
 ### LogNest 3.2.4
 
 - Fixed a typo in `_POSIX_C_SOURCE` define

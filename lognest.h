@@ -39,7 +39,7 @@ stripping, and thread safety:
     - LOGNEST_THREADSAFE
         Enables mutex locking so multiple threads do not interleave messages
         or race on global logger state.
-        Uses CRITICAL_SECTION on _WIN32 and pthread_mutex_t on POSIX systems.
+        Uses SRWLOCK on _WIN32 and pthread_mutex_t on POSIX systems.
         Default: disabled.
 
 3. LEVEL PREFIX STRINGS
@@ -53,9 +53,7 @@ stripping, and thread safety:
             #define LOGNEST_ERROR_PREFIX "(my custom error prefix)"
 
 4. COMPILE-TIME LOG LEVEL STRIPPING
-    Strips disabled lognest_* calls at compile time so they
-    emit no call instructions or argument evaluations. Note that arguments with
-    side effects (such as i++) will not execute when stripped.
+    ONLY STRIPS CALL OVERHEAD AND ARGUMENT EVALUATION ON THE TRANSLATION UNIT WHERE LOGNEST_IMPLEMENTATION IS DEFINED, other files, where the macro is not defined, will still have the call overhead and argument evaluation (Ex: ++i) on a early return, add -DLOGNEST_DISABLE_* to compile flags to remove call overhead globably.
     - LOGNEST_DISABLE_TRACE   (strips lognest_trace)
     - LOGNEST_DISABLE_WARN    (strips lognest_warn)
     - LOGNEST_DISABLE_ERROR   (strips lognest_error)
@@ -68,11 +66,7 @@ stripping, and thread safety:
     - LOGNEST_DISABLE_DATESTAMP
         Omits the [yy/mm/dd] date tag from each log line.
 
-6. INTERNAL / LEGACY CONSTANTS
-    - LOGNEST_TS_BUFFER_SZ (default: 1024)
-        Buffer size constant defined in the header.
-
-7. INITIALIZATION MODES, RUNTIME CONTROLS & LOG FILE SIZE CAP
+6. INITIALIZATION MODES, RUNTIME CONTROLS & LOG FILE SIZE CAP
     - lognest_init(const char *filename)
         Opens or creates a log file on disk in append mode (defaults to
         "latest.log" if filename is omitted/NULL). LogNest owns this FILE
@@ -99,7 +93,7 @@ stripping, and thread safety:
 
 #define LOGNEST_VERSION_MAJOR 3
 #define LOGNEST_VERSION_MINOR 2
-#define LOGNEST_VERSION_PATCH 4
+#define LOGNEST_VERSION_PATCH 5
 
 #ifndef _POSIX_C_SOURCE
     #define _POSIX_C_SOURCE 200112L
@@ -169,8 +163,6 @@ extern "C" {
 #endif
 
 
-#define LOGNEST_TS_BUFFER_SZ 1024
-
 typedef enum {
     LN_TRACE = 0,
     LN_WARN,
@@ -223,34 +215,23 @@ LOGNEST_API bool lognest(LOGNEST_LOGTYPES level, const char *fmt, ...);
 
 #ifdef LOGNEST_THREADSAFE
     #ifdef _WIN32
-        #ifndef WIN32_LEAN_AND_MEAN
-            #define WIN32_LEAN_AND_MEAN
-        #endif
-        #include <windows.h>
-        static CRITICAL_SECTION lognest__mutex;
-        static bool lognest__mutex_inited = false;
-        static void lognest__lock(void) {
-            if (!lognest__mutex_inited) {
-                InitializeCriticalSection(&lognest__mutex);
-                lognest__mutex_inited = true;
-            }
-            EnterCriticalSection(&lognest__mutex);
-        }
-        static void lognest__unlock(void) {
-            if (lognest__mutex_inited) {
-                LeaveCriticalSection(&lognest__mutex);
-            }
-        }
-    #else
-        #include <pthread.h>
-        static pthread_mutex_t lognest__mutex = PTHREAD_MUTEX_INITIALIZER;
-        static void lognest__lock(void) { pthread_mutex_lock(&lognest__mutex); }
-        static void lognest__unlock(void) { pthread_mutex_unlock(&lognest__mutex); }
+	#ifndef WIN32_LEAN_AND_MEAN
+	    #define WIN32_LEAN_AND_MEAN
+	#endif
+    #include <windows.h>
+    static SRWLOCK lognest__mutex = SRWLOCK_INIT;
+    static void lognest__lock(void) { AcquireSRWLockExclusive(&lognest__mutex); }
+    static void lognest__unlock(void) { ReleaseSRWLockExclusive(&lognest__mutex); }
+    #else 
+	#include <pthread.h>
+	static pthread_mutex_t lognest__mutex = PTHREAD_MUTEX_INITIALIZER;
+	static void lognest__lock(void) { pthread_mutex_lock(&lognest__mutex); }
+	static void lognest__unlock(void) { pthread_mutex_unlock(&lognest__muted); }
     #endif
 #else
-    static void lognest__lock(void) {}
-    static void lognest__unlock(void) {}
-#endif
+	static void lognest__lock(void) { return; }
+	static void lognest__unlock(void) { return; }
+#endif /* LOGNEST_THREADSAFE */
 
 
 static FILE *lognest__file = NULL;
