@@ -66,7 +66,7 @@ stripping, and thread safety:
     - LOGNEST_DISABLE_DATESTAMP
         Omits the [yy/mm/dd] date tag from each log line.
 
-6. INITIALIZATION MODES, RUNTIME CONTROLS & LOG FILE SIZE CAP
+6. INITIALIZATION MODES & RUNTIME CONTROLS 
     - lognest_init(const char *filename)
         Opens or creates a log file on disk in append mode (defaults to
         "latest.log" if filename is omitted/NULL). LogNest owns this FILE
@@ -78,12 +78,6 @@ stripping, and thread safety:
     - lognest_set_level(LOGNEST_LOGTYPES min_level)
         Changes the runtime minimum log level filter (LN_TRACE, LN_WARN,
         LN_ERROR, LN_DEBUG, or LN_NONE to suppress all logs).
-    - lognest_set_max_size(uint64_t max_bytes)
-        Sets a byte cap for file-owned logs (0 = unlimited, the default).
-        Before writing a log entry, LogNest checks current file size plus the
-        estimated new line length; if it exceeds max_bytes, the file is
-        truncated/rotated back to 0 bytes before writing. Only applies to files
-        opened via lognest_init() (not stdout, stderr, or external FILE *).
 
 ===============================================================================
 */
@@ -92,12 +86,8 @@ stripping, and thread safety:
 #define LOGNEST_H_
 
 #define LOGNEST_VERSION_MAJOR 3
-#define LOGNEST_VERSION_MINOR 2
-#define LOGNEST_VERSION_PATCH 6
-
-#ifndef _POSIX_C_SOURCE
-    #define _POSIX_C_SOURCE 200112L
-#endif
+#define LOGNEST_VERSION_MINOR 3
+#define LOGNEST_VERSION_PATCH 0
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -138,10 +128,15 @@ extern "C" {
 #endif
 
 
+#ifndef LOGNEST_PATH_MAX
+    #define LOGNEST_PATH_MAX 4096
+#endif
+
+
 
 #ifndef LOGNEST_PRINTF
     #if defined(__GNUC__) || defined(__clang__)
-	#define LOGNEST_PRINTF(fmt_idx, arg_idx) __attribute((format(printf, fmt_idx, arg_idx)))
+	#define LOGNEST_PRINTF(fmt_idx, arg_idx) __attribute__((format(printf, fmt_idx, arg_idx)))
     #else
 	#define LOGNEST_PRINTF(fmt_idx, arg_idx)
     #endif
@@ -187,7 +182,6 @@ LOGNEST_API bool lognest_init_file(FILE *stream);
 LOGNEST_API bool lognest_shutdown(void);
 
 LOGNEST_API bool lognest_set_level(LOGNEST_LOGTYPES min_level);
-LOGNEST_API bool lognest_set_max_size(uint64_t max_bytes);
 
 LOGNEST_API bool lognest(LOGNEST_LOGTYPES level, const char *fmt, ...) LOGNEST_PRINTF(2, 3);
 
@@ -228,6 +222,9 @@ LOGNEST_API bool lognest(LOGNEST_LOGTYPES level, const char *fmt, ...) LOGNEST_P
 	#ifndef WIN32_LEAN_AND_MEAN
 	    #define WIN32_LEAN_AND_MEAN
 	#endif
+	#ifndef NOMINMAX
+	    #define NOMINMAX
+	    #endif
     #include <windows.h>
     static SRWLOCK lognest__mutex = SRWLOCK_INIT;
     static void lognest__lock(void) { AcquireSRWLockExclusive(&lognest__mutex); }
@@ -268,24 +265,39 @@ static FILE *lognest__file = NULL;
 static char *lognest__filename = NULL;
 static bool lognest__owns_file = false;
 static LOGNEST_LOGTYPES lognest__min_level = LN_TRACE;
-static uint64_t lognest__max_size = 0;
 
-#if LOGNEST__HAS_STAMP
-LOGNEST_MAYBE_UNUSED
-static char lognest__stamp_buf[32] = {0};
-LOGNEST_MAYBE_UNUSED
-static time_t lognest__stamp_time = 0;
-LOGNEST_MAYBE_UNUSED
-static bool lognest__stamp_ok = false;
-#endif /* LOGNEST__HAS_STAMP */
+static size_t lognest__strnlen(const char *s, size_t maxlen) {
+    size_t len = 0;
+    if(s == NULL) {
+	return 0;
+    }
+
+    while (len < maxlen && s[len] != '\0') {
+	len++;
+    }
+    return len;
+}
 
 static char *lognest__strdup(const char *src) {
-    if (!src) return NULL;
-    uint32_t len = (uint32_t)strlen(src) + 1;
-    char *copy = (char *)malloc(len);
-    if (copy) {
-        memcpy(copy, src, len);
+    if (src == NULL) return NULL;
+
+    size_t len = lognest__strnlen(src, LOGNEST_PATH_MAX);
+    if (len >= LOGNEST_PATH_MAX) {
+	return NULL;
     }
+
+    char *copy = malloc(len + 1);
+
+    if (copy == NULL) {
+	return NULL;
+    }
+
+    if (len > 0) {
+	memcpy(copy, src, len);
+    }
+
+    copy[len] = '\0';
+
     return copy;
 }
 
@@ -295,7 +307,6 @@ static void lognest__reset_state(void) {
     lognest__file = NULL;
     lognest__owns_file = false;
     lognest__min_level = LN_TRACE;
-    lognest__max_size = 0;
 }
 
 LOGNEST_API bool lognest_init(const char *filename) {
@@ -316,6 +327,12 @@ LOGNEST_API bool lognest_init(const char *filename) {
     }
 
     lognest__filename = lognest__strdup(target);
+    if(lognest__filename == NULL) {
+	fclose(lognest__file);
+	lognest__file = NULL;
+	lognest__unlock();
+	return false;
+    }
     lognest__owns_file = true;
     lognest__unlock();
     return true;
@@ -372,115 +389,72 @@ LOGNEST_API bool lognest_set_level(LOGNEST_LOGTYPES min_level) {
     return true;
 }
 
-LOGNEST_API bool lognest_set_max_size(uint64_t max_bytes) {
-    lognest__lock();
-    lognest__max_size = max_bytes;
-    lognest__unlock();
-    return true;
-}
-
 static struct tm *lognest__localtime_safe(const time_t *now, struct tm *out_tm) {
     if (!now || !out_tm) return NULL;
 #if defined(_WIN32)
     return (localtime_s(out_tm, now) == 0) ? out_tm : NULL;
-#else
+#elif !defined(__STRICT_ANSI__) || defined(_POSIX_C_SOURCE) || defined(_XOPEN_SOURCE)
     return localtime_r(now, out_tm);
+#else
+    /* fallback to non-threadsafe version, this wont cause an issue on lognest itself, since its lognest__lock()'d, but can it another thread uses localtime()' */
+    struct tm *tmp = localtime(now);
+    if(!tmp) return NULL;
+    *out_tm = *tmp;
+    return out_tm;
 #endif
 }
 
-LOGNEST_MAYBE_UNUSED 
-LOGNEST_API void lognest__get_timestamp(char *buffer, uint32_t len) {
-    if (buffer == NULL || len < 12) return;
+#if LOGNEST__HAS_STAMP
+
+LOGNEST_MAYBE_UNUSED
+static void lognest__get_stamp(char *buffer, size_t len) {
+    if (buffer == NULL || len == 0) return;
+
+    buffer[0] = '\0';
 
     time_t now = time(NULL);
+    if (now == (time_t)-1) return;
+
     struct tm tm_buf;
     struct tm *t = lognest__localtime_safe(&now, &tm_buf);
 
-    if (t) strftime(buffer, len, "[%H:%M:%S]", t);
+    if(t) {
+	if(strftime(buffer, len, LOGNEST__STAMP_FMT, t) == 0) {
+	    buffer[0] = '\0';
+	}
+    }
 }
 
-LOGNEST_MAYBE_UNUSED 
-LOGNEST_API void lognest__get_datestamp(char *buffer, uint32_t len) {
-    if (buffer == NULL || len < 12) return;
+#endif /* LOGNEST__HAS_STAMP */
 
-    time_t now = time(NULL);
-    struct tm tm_buf;
-    struct tm *t = lognest__localtime_safe(&now, &tm_buf);
+static bool lognest__to_file(const char *level, const char *fmt, va_list args) {
+    if(!fmt) return false;
+    const char *lvl = level ? level : LOGNEST_UNKNOWN_PREFIX;
 
-    if (t) strftime(buffer, len, "[%y/%m/%d]", t);
-}
+    char stamp[32] = {0};
+#if LOGNEST__HAS_STAMP
+    lognest__get_stamp(stamp, sizeof(stamp));
+#endif
 
-LOGNEST_MAYBE_UNUSED 
-LOGNEST_API bool lognest__rotate_if_needed(uint64_t incoming_bytes) {
-    if (!lognest__owns_file || !lognest__file || !lognest__filename || lognest__max_size == 0) {
-        return true;
-    }
-
-    long cur_pos = ftell(lognest__file);
-    if (cur_pos < 0) return false;
-
-    uint64_t current_size = (uint64_t)cur_pos;
-    if (current_size + incoming_bytes <= lognest__max_size) {
-        return true;
-    }
-
-    fflush(lognest__file);
-    fclose(lognest__file);
-    lognest__file = fopen(lognest__filename, "w");
-    if (lognest__file == NULL) {
-        lognest__file = fopen(lognest__filename, "a");
-        if (lognest__file == NULL) {
-            fprintf(stderr, "[LogNest]: failed to rotate logfile.\n");
-            lognest__owns_file = false;
-            return false;
-        }
-    }
-
-    return true;
-}
-
-LOGNEST_API bool lognest__to_file(const char *level, const char *fmt, va_list args) {
     FILE *out = lognest__file ? lognest__file : stdout;
+    /* TODO: documment defaulting to stdout */
 
-    char timestamp[32] = {0};
-    char datestamp[32] = {0};
+    va_list write_args;
+    va_copy(write_args, args);
 
-#ifndef LOGNEST_DISABLE_TIMESTAMP
-    lognest__get_timestamp(timestamp, (uint32_t)sizeof(timestamp));
-#endif /* LOGNEST_DISABLE_TIMESTAMP */
+    bool ok = true;
 
-#ifndef LOGNEST_DISABLE_DATESTAMP
-    lognest__get_datestamp(datestamp, (uint32_t)sizeof(datestamp));
-#endif /* LOGNEST_DISABLE_DATESTAMP */
+    if (fprintf(out, "%s%s: ", stamp, lvl) < 0) ok = false;
+    if (ok && vfprintf(out, fmt, write_args) < 0) ok = false;
+    if (ok && fprintf(out, "\n") < 0) ok = false;
+    if (ok && lognest__file && fflush(lognest__file) != 0) ok = false;
 
-    va_list args_copy;
-    va_copy(args_copy, args);
-    int msg_len = vsnprintf(NULL, 0, fmt, args_copy);
-    va_end(args_copy);
-
-    if (msg_len < 0) return false;
-
-    uint64_t approx_bytes = (uint64_t)strlen(datestamp) +
-                            (uint64_t)strlen(timestamp) +
-                            (uint64_t)strlen(level) +
-                            3ULL +
-                            (uint64_t)msg_len;
-
-    if (!lognest__rotate_if_needed(approx_bytes)) {
-        return false;
-    }
-
-    out = lognest__file ? lognest__file : stdout;
-
-    if (fprintf(out, "%s%s%s: ", datestamp, timestamp, level) < 0) return false;
-    if (vfprintf(out, fmt, args) < 0) return false;
-    if (fprintf(out, "\n") < 0) return false;
-
-    if (lognest__file && fflush(lognest__file) != 0) return false;
-    return true;
+    va_end(write_args);
+    return ok;
+    
 }
 
-LOGNEST_API const char *lognest__level_to_cstr(LOGNEST_LOGTYPES level) {
+static const char *lognest__level_to_cstr(LOGNEST_LOGTYPES level) {
     switch (level) {
         case LN_TRACE:
             return LOGNEST_TRACE_PREFIX;
@@ -513,6 +487,8 @@ LOGNEST_API bool lognest(LOGNEST_LOGTYPES level, const char *fmt, ...) {
 #ifdef LOGNEST_DISABLE_DEBUG
     if (level == LN_DEBUG) return false;
 #endif
+
+    if(level < LN_TRACE || level >= LN_NONE) return false;
 
     lognest__lock();
 
