@@ -379,12 +379,9 @@ LOGNEST_API bool lognest_shutdown(void) {
 }
 
 LOGNEST_API bool lognest_set_level(LOGNEST_LOGTYPES min_level) {
-    /* let it fallback to LOGNEST_UNKNOWN_PREFIX */
-    /*
     if (min_level < LN_TRACE || min_level > LN_NONE) {
         return false;
     }
-    */
 
     lognest__lock();
     lognest__min_level = min_level;
@@ -491,7 +488,8 @@ LOGNEST_API bool lognest(LOGNEST_LOGTYPES level, const char *fmt, ...) {
     if (level == LN_DEBUG) return false;
 #endif
 
-    if(level < LN_TRACE || level >= LN_NONE) return false;
+    /* let it fallback to LOGNEST_UNKNOWN_PREFIX */
+    /* if(level < LN_TRACE || level >= LN_NONE) return false; */
 
     lognest__lock();
 
