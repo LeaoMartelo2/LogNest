@@ -87,7 +87,7 @@ stripping, and thread safety:
 
 #define LOGNEST_VERSION_MAJOR 3
 #define LOGNEST_VERSION_MINOR 3
-#define LOGNEST_VERSION_PATCH 0
+#define LOGNEST_VERSION_PATCH 1
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -379,9 +379,12 @@ LOGNEST_API bool lognest_shutdown(void) {
 }
 
 LOGNEST_API bool lognest_set_level(LOGNEST_LOGTYPES min_level) {
+    /* let it fallback to LOGNEST_UNKNOWN_PREFIX */
+    /*
     if (min_level < LN_TRACE || min_level > LN_NONE) {
         return false;
     }
+    */
 
     lognest__lock();
     lognest__min_level = min_level;

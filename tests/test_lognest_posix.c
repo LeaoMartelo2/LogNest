@@ -145,30 +145,6 @@ static void test_runtime_log_levels(void) {
     printf("[ok] test_runtime_log_levels\n");
 }
 
-static void test_max_size_rotation(void) {
-    const char *path = "test_rotate.log";
-    remove(path);
-
-    assert(lognest_init(path) == true);
-    /* small cap so multiple lines force truncation/rotation */
-    assert(lognest_set_max_size(80) == true);
-
-    assert(lognest_trace("first line padding text") == true);
-    assert(lognest_trace("second line padding text") == true);
-    assert(lognest_trace("third line after rotation") == true);
-
-    assert(lognest_shutdown() == true);
-
-    char *content = read_entire_file(path);
-    assert(content != NULL);
-    /* earlier lines should have been truncated away when cap was exceeded */
-    assert(strstr(content, "third line after rotation") != NULL);
-    assert(strstr(content, "first line padding text") == NULL);
-    free(content);
-
-    remove(path);
-    printf("[ok] test_max_size_rotation\n");
-}
 
 static void test_null_format_and_unknown_level(void) {
     const char *path = "test_edge.log";
@@ -255,7 +231,6 @@ int main(void) {
     test_file_init_and_reinit();
     test_stream_init_does_not_close_caller_handle();
     test_runtime_log_levels();
-    test_max_size_rotation();
     test_null_format_and_unknown_level();
     test_multithreading();
 

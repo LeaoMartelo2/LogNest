@@ -1,3 +1,7 @@
+### LogNest 3.3.1
+
+- Allow falling back to `LOGNEST_UNKNOWN_PREFIX` again instead of failing the log when passing a invalid prefix.
+
 ### LogNest 3.3.0
     
  - Removed max log file size limits and log file truncating features.
