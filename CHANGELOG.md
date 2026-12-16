@@ -1,9 +1,24 @@
+### LogNest 3.3.1
+
+- Allow falling back to `LOGNEST_UNKNOWN_PREFIX` again instead of failing the log when passing a invalid prefix.
+
+### LogNest 3.3.0
+    
+ - Removed max log file size limits and log file truncating features.
+ - Unified date/time stamps fetching/formatting, preventing edge cases / desync
+ - Removed forcing `_POSIX_C_SOURCE` on the translation unit
+    - Improved C99->C23 compatibility
+ - Reduced the damage from including windows.h when compiling to WIN32
+    - Now also defines `NOMINMAX` togather with `WIN32_LEAN_AND_MEAN`
+ - Added `LOGNEST_PATH_MAX`
+ - Fixed some internal functions being affected by `LOGNEST_API` and some public functions not when they should.
+
 ### Lognest 3.2.6
 
  - Added compiletime type-checking on printf-like functions on GCC and Clang
  - Fixed a typo on `lognest__unlock` on posix implementation
  - Removed Warnings related to (old) 3.2.6-stub
-    - This means it is trylly inert now and will serve as a stepping stone for the planed changes without interfering with current version
+    - This means it is trully inert now and will serve as a stepping stone for the planed changes without interfering with current version
 
 <del>
 
